@@ -1,0 +1,7 @@
+{
+  "hosting": {
+    "site": "supplier-prices-4821",
+    "public": "public",
+    "ignore": ["firebase.json", "**/.*"]
+  }
+}

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>השוואת מחירוני ספקים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Rubik:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a food buyer: plain, exact, quick to scan
+   IDEA a wholesale market price board: supplier columns, a yellow tag on the cheapest price
+   PICTURE spread rows: every supplier's price as a dot on one shared "% above cheapest" axis
+   COLOUR white ground, butcher burgundy band, ink, price-tag yellow; red for up, green for down
+   TYPE Rubik 700 + Assistant
+   LAYOUT burgundy band with title and tabs; figures row; spread chart full width; table below. Phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141112);--ink:light-dark(#1d1a1a,#f1ecea);--mut:light-dark(#6b6463,#a89f9d);--line:light-dark(#e6e0de,#3a3132);--band:light-dark(#7a1022,#4a0a16);--tag:#ffd23f;--tagink:#1d1a1a;--up:light-dark(#c0262d,#ff7b7b);--down:light-dark(#1f7a4d,#5fd39a);--surf:light-dark(#faf6f5,#1e191a);--focus:light-dark(#0d5bd7,#8ab4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,Assistant,Arial,sans-serif;line-height:1.1;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(28px,4.4vw,42px)}
+h2{font-size:clamp(20px,2.6vw,26px);text-wrap:balance}
+h3{font-size:18px}
+.band{padding:clamp(20px,3.4vw,44px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:#fff;padding-bottom:0}
+header p{margin:6px 0 18px;opacity:.9;max-width:62ch}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{font:600 16px Assistant,sans-serif;color:#fff;background:transparent;border:0;border-radius:10px 10px 0 0;padding:12px 18px;min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs button:hover:not([aria-selected=true]){background:rgba(255,255,255,.12)}
+button,.btn{font:600 15px Assistant,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surf);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mut)}
+button.pri{background:var(--band);border-color:var(--band);color:#fff}
+button.sm{min-height:34px;padding:4px 10px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input,select,textarea{font:16px Assistant,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px}
+textarea{width:100%;min-height:130px;resize:vertical}
+label{font-weight:600;font-size:15px;display:block;margin-bottom:4px}
+.muted{color:var(--mut)}
+.small{font-size:14px}
+.num{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:0;border-block:1px solid var(--line);margin:22px 0}
+.figs div{padding:14px 16px;border-inline-start:1px solid var(--line)}
+.figs div:first-child{border-inline-start:0;padding-inline-start:0}
+.figs b{display:block;font:700 clamp(26px,3.4vw,34px)/1.1 Rubik,sans-serif}
+.figs span{font-size:14px;color:var(--mut)}
+.notice{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:10px 0 14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px}
+.spread{display:grid;gap:2px}
+.sr{display:grid;grid-template-columns:11em minmax(0,1fr) 13em;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.sr .nm{font-weight:700}
+.trk{position:relative;height:28px}
+.trk::before{content:"";position:absolute;inset-inline:0;top:50%;border-top:1px dashed var(--line)}
+.trk .bar{position:absolute;top:calc(50% - 3px);height:6px;inset-inline-start:0;background:color-mix(in srgb,var(--band) 35%,transparent);border-radius:3px}
+.trk .dot{position:absolute;top:50%;width:16px;height:16px;margin-top:-8px;margin-inline-start:-8px;border-radius:50%;border:2px solid var(--bg)}
+.trk .dot.min{width:22px;height:22px;margin-top:-11px;margin-inline-start:-11px;box-shadow:0 0 0 3px var(--tag)}
+.axis{display:grid;grid-template-columns:11em minmax(0,1fr) 13em;gap:14px;font-size:13px;color:var(--mut)}
+.axis .t{position:relative;height:18px}
+.axis .t span{position:absolute;transform:translateX(50%)}
+.sr .txt{font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+.tools input[type=search]{flex:1 1 220px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:400;margin:0}
+.chk input{min-height:0;width:20px;height:20px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+th{font-weight:700;background:var(--surf);font-size:14px;white-space:nowrap}
+td.n,th.n{text-align:left}
+td.tag{background:var(--tag);color:var(--tagink);font-weight:700}
+td .u{display:block;font-size:12.5px;color:var(--mut)}
+td.tag .u{color:#5a4a00}
+tr:last-child td{border-bottom:0}
+.up{color:var(--up)}.down{color:var(--down)}
+.warn{font-size:13px;color:var(--up)}
+.cb{display:grid;grid-template-columns:11em minmax(0,1fr) 6em;gap:12px;align-items:center;padding:6px 0}
+.cb .tr{height:14px;position:relative}
+.cb .tr i{position:absolute;top:0;bottom:0;border-radius:3px}
+.cb .tr::after{content:"";position:absolute;top:-4px;bottom:-4px;inset-inline-start:50%;border-inline-start:1px solid var(--mut)}
+.sup{border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:18px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>div{flex:1 1 180px}
+.row input,.row select{width:100%}
+.step{margin:18px 0 8px;font:700 16px Rubik,sans-serif}
+pre.prompt{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:15px/1.5 Assistant,sans-serif;margin:8px 0}
+.links a{color:var(--band);font-weight:700;margin-inline-end:14px}
+:root[data-theme=dark] .links a{color:#ff9aa8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .links a{color:#ff9aa8}}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov.on{display:flex}
+.md{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px;width:min(520px,100%);max-height:90vh;overflow:auto}
+.md .row{margin-top:14px}
+.empty{padding:40px 16px;text-align:center;color:var(--mut)}
+.ok{color:var(--down);font-weight:700}
+[hidden]{display:none!important}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .sr,.axis{grid-template-columns:minmax(0,1fr);gap:4px}
+ .axis>div:first-child,.axis>div:last-child{display:none}
+ .cb{grid-template-columns:minmax(0,1fr) 5em}.cb .tr{grid-column:1/-1;grid-row:2}
+ table{font-size:13px}th,td{padding:7px 6px}
+ .figs div{border-inline-start:0;padding-inline-start:0}
+ .tabs button{padding:10px 12px}
+}
+@media(prefers-reduced-motion:no-preference){.trk .dot{transition:inset-inline-start .4s ease}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>השוואת מחירוני ספקים</h1>
+  <p>מעלים מחירונים מכמה ספקים, ורואים מי הזול בכל מוצר ומה התייקר מאז המחירון הקודם. הכול נשמר רק בדפדפן הזה, ושום נתון לא נשלח לשום מקום.</p>
+  <nav class="tabs" role="tablist">
+   <button role="tab" id="t-cmp" aria-selected="true" data-v="cmp">השוואה בין ספקים</button>
+   <button role="tab" id="t-chg" aria-selected="false" data-v="chg">שינויי מחיר</button>
+   <button role="tab" id="t-add" aria-selected="false" data-v="add">הוספת מחירון</button>
+  </nav>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap">
+  <div id="sampleNote" class="notice" hidden><span>מוצגים נתוני דוגמה: הספקים והמחירים בדויים, כדי לראות איך הכלי עובד.</span><button class="sm" id="clearSample">מחק את הדוגמה והתחל עם הנתונים שלי</button></div>
+
+  <section id="v-cmp">
+   <div class="figs" id="figs"></div>
+   <h2 id="spreadTitle"></h2>
+   <p class="muted small" style="margin:6px 0 0">כל נקודה היא ספק. הנקודה המסומנת בצהוב היא הזול, והמרחק ממנה מראה בכמה אחוזים כל ספק אחר יקר יותר.</p>
+   <div class="legend" id="legend"></div>
+   <div class="axis" id="axis"></div>
+   <div class="spread" id="spread"></div>
+
+   <h2 style="margin-top:34px">כל המוצרים</h2>
+   <div class="tools">
+    <input type="search" id="q" placeholder="חיפוש מוצר…" aria-label="חיפוש מוצר">
+    <label class="chk"><input type="checkbox" id="multi"> רק מוצרים שיש להם יותר מספק אחד</label>
+    <select id="sort" aria-label="מיון"><option value="gap">מיון: פער גדול קודם</option><option value="name">מיון: לפי שם</option></select>
+    <button id="copyCmp">העתק טבלה לאקסל</button>
+   </div>
+   <div class="scroll"><table id="cmpTable"></table></div>
+   <p class="muted small">שני מוצרים מופיעים בנפרד אבל הם אותו מוצר? לוחצים "איחוד" בשורה ובוחרים את השם המשותף. ההשוואה תמיד לפי המחירון האחרון של כל ספק.</p>
+  </section>
+
+  <section id="v-chg" hidden>
+   <h2 style="margin-top:12px">מה השתנה מאז המחירון הקודם</h2>
+   <p class="muted">לכל ספק שהועלו לו לפחות שני מחירונים, השוואה בין האחרון לזה שלפניו.</p>
+   <div id="chg"></div>
+  </section>
+
+  <section id="v-add" hidden>
+   <div class="grid2" style="margin-top:12px">
+    <div>
+     <h2>הוספת מחירון</h2>
+     <div class="step">1. פרטי המחירון</div>
+     <div class="row">
+      <div><label for="supName">שם הספק</label><input id="supName" list="supList" placeholder="למשל: בשרי הגליל"><datalist id="supList"></datalist></div>
+      <div><label for="supDate">תאריך המחירון</label><input id="supDate" type="date"></div>
+     </div>
+     <div class="step">2. הקובץ או הטבלה</div>
+     <label for="file">קובץ אקסל או CSV</label>
+     <input id="file" type="file" accept=".xlsx,.xls,.csv,.txt" style="width:100%">
+     <p class="muted small" style="margin:10px 0 4px">או להדביק טבלה (מאקסל, מגוגל שיטס או מתשובה של צ'אט AI):</p>
+     <textarea id="paste" aria-label="הדבקת טבלה" placeholder="מוצר	יחידה	מחיר&#10;חזה עוף טרי	ק&quot;ג	34.50"></textarea>
+     <div class="row" style="margin-top:10px"><button id="parseBtn">קרא את הטבלה</button></div>
+     <div id="mapBox" hidden>
+      <div class="step">3. איזו עמודה היא מה</div>
+      <div class="row" id="sheetRow" hidden><div><label for="sheetSel">גיליון</label><select id="sheetSel"></select></div></div>
+      <div class="row">
+       <div><label for="cName">שם מוצר</label><select id="cName"></select></div>
+       <div><label for="cUnit">יחידה</label><select id="cUnit"></select></div>
+       <div><label for="cPrice">מחיר</label><select id="cPrice"></select></div>
+      </div>
+      <p class="small" id="mapInfo"></p>
+      <div class="scroll"><table id="preview"></table></div>
+      <div class="row" style="margin-top:14px"><button class="pri" id="addBtn">הוסף מחירון</button></div>
+     </div>
+     <p id="addMsg" class="small" aria-live="polite"></p>
+    </div>
+    <div>
+     <div class="panel">
+      <h3>המחירון ב-PDF או בתמונה?</h3>
+      <p class="small">פותחים צ'אט חינמי באחד מהכלים, מעלים את הקובץ, מדביקים את ההוראה, ואת הטבלה שחוזרת מדביקים כאן בשלב 2.</p>
+      <pre class="prompt" id="aiPrompt">המר את המחירון המצורף לטבלה עם 3 עמודות בדיוק: מוצר | יחידה | מחיר.
+המחיר כמספר בלבד, בלי ₪ ובלי מע"מ אם מצוין בנפרד.
+שורה אחת לכל מוצר, בלי כותרות ביניים ובלי סיכומים.
+אל תשנה שמות מוצרים ואל תשמיט שורות.</pre>
+      <div class="row"><button class="sm" id="copyPrompt">העתק את ההוראה</button></div>
+      <p class="links small" style="margin-top:12px"><a href="https://claude.ai" target="_blank" rel="noopener">Claude</a><a href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a><a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a></p>
+      <p class="small muted">כדאי לעבור על הטבלה מול המקור: לפעמים ה-AI טועה בקריאת סריקות.</p>
+     </div>
+     <h3 style="margin-top:24px">מחירונים שמורים</h3>
+     <div id="lists"></div>
+     <h3 style="margin-top:24px">מוצרים מאוחדים</h3>
+     <div id="aliases"></div>
+     <h3 style="margin-top:24px">גיבוי</h3>
+     <p class="small muted">הנתונים נשמרים בדפדפן הזה בלבד. כדי להעביר למחשב אחר: מעתיקים גיבוי ומדביקים אותו שם.</p>
+     <div class="row"><button class="sm" id="bkCopy">העתק גיבוי</button><button class="sm" id="bkLoad">שחזר מגיבוי</button><button class="sm" id="reset">מחק הכול</button></div>
+    </div>
+   </div>
+  </section>
+ </div>
+</main>
+
+<div class="ov" id="ov"><div class="md" id="md" role="dialog" aria-modal="true"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const KEY='pricecmp.v1';
+const COLORS=['#7a1022','#0d7680','#a8551b','#2f5d9e','#7c8a1f','#d6127e','#5b6770','#b8860b'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').toLowerCase().replace(/ק["״׳']?ג/g,'קג').replace(/["'״׳.,()\-\/\\*_]/g,' ').replace(/\s+/g,' ').trim();
+const tk=s=>norm(s).split(' ').filter(Boolean).sort().join(' ');
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fd=s=>{const p=String(s||'').split('-');return p.length===3?p[2]+'.'+p[1]+'.'+p[0]:s};
+const nis=n=>'₪'+Number(n).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pc=n=>(n>0?'+':'')+n.toFixed(1)+'%';
+const num=s=>'<span class="num">'+esc(s)+'</span>';
+const price=v=>{if(typeof v==='number')return v;const t=String(v??'').replace(/ש["״']?ח|₪|nis|\s/gi,'').replace(/,(?=\d{3}\b)/g,'').replace(',','.');const n=parseFloat(t);return isFinite(n)?n:NaN};
+
+const L=(name,unit,p)=>({name,unit,price:p});
+const sample=()=>{const kg='ק"ג';const mk=a=>a.map(x=>L(x[0],x[2]||kg,x[1]));return{sample:true,aliases:{[tk('טחון בקר')]:'בשר טחון בקר'},lists:[
+ {supplier:'בשרי הגליל',date:'2026-11-03',items:mk([['חזה עוף טרי',32.9],['שניצל עוף',36.5],['כרעיים עוף',18.9],['פרגיות',44.9],['בשר טחון בקר',54.9],['אנטריקוט',119],['צלי כתף',72],['כבד עוף',19.9],['כנפיים',16.5]])},
+ {supplier:'בשרי הגליל',date:'2026-12-01',items:mk([['חזה עוף טרי',34.5],['שניצל עוף',38.9],['כרעיים עוף',18.9],['פרגיות',47.5],['בשר טחון בקר',56.9],['אנטריקוט',124],['צלי כתף',72],['כבד עוף',18.9],['כנפיים',16.5],['אסאדו',89]])},
+ {supplier:'סיטונאות המרכז',date:'2026-11-10',items:mk([['עוף חזה טרי',33.2],['שניצל עוף',35.9],['כרעיים עוף',19.9],['פרגיות',45.9],['טחון בקר',51.9],['אנטריקוט',125],['פילה סלמון',92],['פילה אמנון',49.9],['דניס שלם',59]])},
+ {supplier:'סיטונאות המרכז',date:'2026-12-02',items:mk([['עוף חזה טרי',33.2],['שניצל עוף',35.9],['כרעיים עוף',19.5],['פרגיות',45.9],['טחון בקר',52.9],['אנטריקוט',129],['פילה סלמון',98],['פילה אמנון',49.9],['דניס שלם',64]])},
+ {supplier:'דגי החוף',date:'2026-11-28',items:mk([['פילה סלמון',89.9],['פילה סלמון נורבגי',104],['פילה אמנון',44.9],['דניס שלם',58],['לברק שלם',62],['בורי שלם',34.9],['פילה מוסר ים',139],['שרימפס קפוא',54.9,'אריזה 1 ק"ג']])},
+ {supplier:'עוף טוב שיווק',date:'2026-11-30',items:mk([['חזה עוף טרי',31.9],['שניצל עוף',39.9],['כרעיים עוף',17.9],['פרגיות',46.9],['כנפיים',15.9],['כבד עוף',21.5]])}
+]}};
+
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.lists))S=sample();
+S.aliases=S.aliases||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const canon=raw=>S.aliases[tk(raw)]||String(raw).trim();
+
+const bySup=()=>{const m={};S.lists.forEach((l,i)=>{(m[l.supplier]=m[l.supplier]||[]).push({...l,i})});for(const k in m)m[k].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.i-b.i);return m};
+const supColor=sups=>Object.fromEntries(sups.map((s,i)=>[s,COLORS[i%COLORS.length]]));
+
+const compare=()=>{
+ const m=bySup(),sups=Object.keys(m).sort((a,b)=>a.localeCompare(b,'he')),rows={};
+ for(const s of sups){const l=m[s][m[s].length-1];for(const it of l.items){const name=canon(it.name),k=tk(name);const r=rows[k]||(rows[k]={k,name,units:new Set(),p:{},raw:new Set()});r.units.add(norm(it.unit));r.raw.add(it.name);if(!r.p[s]||it.price<r.p[s].v)r.p[s]={v:it.price,u:it.unit}}}
+ const list=Object.values(rows).map(r=>{const v=Object.entries(r.p);let mn=null,mx=null;for(const[s,o]of v){if(!mn||o.v<mn.v)mn={s,v:o.v};if(!mx||o.v>mx.v)mx={s,v:o.v}}const same=r.units.size<=1;const gap=v.length>1&&same&&mn.v>0?(mx.v-mn.v)/mn.v*100:null;return{...r,n:v.length,same,mn,mx,gap,unit:v[0]?v[0][1].u:''}});
+ return{sups,list,m};
+};
+
+let view='cmp';
+const render=()=>{
+ $('sampleNote').hidden=!S.sample;
+ const C=compare(),col=supColor(C.sups);
+ renderCmp(C,col);renderChg(C,col);renderAdd(C);
+};
+
+const renderCmp=(C,col)=>{
+ const multi=C.list.filter(r=>r.gap!=null),big=multi.filter(r=>r.gap>=10);
+ const avg=multi.length?multi.reduce((a,r)=>a+r.gap,0)/multi.length:0;
+ const wins={};multi.forEach(r=>{wins[r.mn.s]=(wins[r.mn.s]||0)+1});
+ const top=Object.entries(wins).sort((a,b)=>b[1]-a[1])[0];
+ $('figs').innerHTML=[[C.sups.length,'ספקים'],[C.list.length,'מוצרים'],[multi.length,'מוצרים עם השוואה'],[multi.length?avg.toFixed(1)+'%':'–','פער ממוצע בין הזול ליקר'],[top?top[0]:'–',top?`הזול ב-${top[1]} מוצרים`:'הספק הזול ביותר']].map(f=>`<div><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join('');
+ if(!S.lists.length){$('spreadTitle').textContent='עדיין אין מחירונים';$('legend').innerHTML='';$('axis').innerHTML='';$('spread').innerHTML='<div class="empty">מוסיפים מחירון ראשון בלשונית "הוספת מחירון".</div>';$('cmpTable').innerHTML='';return}
+ $('spreadTitle').textContent=multi.length?(big.length?`ב-${big.length} מתוך ${multi.length} מוצרים, הספק היקר גובה לפחות 10% יותר מהזול`:'הפערים בין הספקים קטנים מ-10% בכל המוצרים'):'צריך לפחות שני ספקים עם אותו מוצר כדי להשוות';
+ $('legend').innerHTML=C.sups.map(s=>`<span><i style="background:${col[s]}"></i>${esc(s)}</span>`).join('');
+ const sp=[...multi].sort((a,b)=>b.gap-a.gap).slice(0,8);
+ const mx=Math.max(10,...sp.map(r=>r.gap)),scale=Math.ceil(mx/10)*10;
+ $('axis').innerHTML=sp.length?`<div></div><div class="t">${[0,scale/2,scale].map(t=>`<span style="inset-inline-start:${t/scale*100}%"><span class="num">${t>0?'+':''}${t}%</span></span>`).join('')}</div><div></div>`:'';
+ $('spread').innerHTML=sp.map(r=>{const pts=Object.entries(r.p).map(([s,o])=>({s,v:o.v,x:(o.v-r.mn.v)/r.mn.v*100/scale*100})).sort((a,b)=>b.x-a.x);
+  return `<div class="sr"><div class="nm">${esc(r.name)}</div><div class="trk"><div class="bar" style="width:${r.gap/scale*100}%"></div>${pts.map(p=>`<span class="dot${p.s===r.mn.s?' min':''}" style="inset-inline-start:${p.x}%;background:${col[p.s]}" title="${esc(p.s)}: ${esc(nis(p.v))}"></span>`).join('')}</div><div class="txt">הזול: ${esc(r.mn.s)} ${num(nis(r.mn.v))}<br><span class="up">היקר: ${esc(r.mx.s)} ${num(pc(r.gap))}</span></div></div>`}).join('')||'<div class="empty">אין עדיין מוצרים שמופיעים אצל יותר מספק אחד.</div>';
+ renderTable(C);
+};
+
+const tableRows=C=>{
+ const q=norm($('q').value),only=$('multi').checked,sort=$('sort').value;
+ let L2=C.list.filter(r=>(!q||norm(r.name).includes(q))&&(!only||r.n>1));
+ L2.sort(sort==='name'?(a,b)=>a.name.localeCompare(b.name,'he'):(a,b)=>(b.gap??-1)-(a.gap??-1)||a.name.localeCompare(b.name,'he'));
+ return L2;
+};
+const renderTable=C=>{
+ const rows=tableRows(C);
+ $('cmpTable').innerHTML=`<thead><tr><th>מוצר</th><th>יחידה</th>${C.sups.map(s=>`<th class="n">${esc(s)}</th>`).join('')}<th>הזול</th><th class="n">פער</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.name)}</b>${r.raw.size>1?`<span class="u">${esc([...r.raw].join(' · '))}</span>`:''}</td><td>${esc(r.unit)}${r.same?'':'<span class="warn">יחידות שונות</span>'}</td>${C.sups.map(s=>{const o=r.p[s];if(!o)return '<td class="n muted">–</td>';const t=r.n>1&&r.same&&s===r.mn.s;return `<td class="n${t?' tag':''}">${num(nis(o.v))}${r.same?'':`<span class="u">${esc(o.u)}</span>`}</td>`}).join('')}<td>${r.n>1&&r.same?esc(r.mn.s):'<span class="muted">–</span>'}</td><td class="n">${r.gap!=null?num(pc(r.gap)):'<span class="muted">–</span>'}</td><td><button class="sm" data-merge="${esc(r.k)}">איחוד</button></td></tr>`).join('')}</tbody>`;
+ if(!rows.length)$('cmpTable').innerHTML='<tbody><tr><td class="empty">אין מוצרים שמתאימים לחיפוש.</td></tr></tbody>';
+};
+
+const renderChg=(C,col)=>{
+ const out=[];
+ for(const s of C.sups){const ls=C.m[s];if(ls.length<2)continue;const a=ls[ls.length-2],b=ls[ls.length-1];
+  const old={};a.items.forEach(it=>{old[tk(canon(it.name))]=it});
+  const now={};const rows=[];const added=[];
+  b.items.forEach(it=>{const k=tk(canon(it.name));now[k]=1;const o=old[k];if(o&&o.price>0)rows.push({name:canon(it.name),o:o.price,n:it.price,d:(it.price-o.price)/o.price*100});else if(!o)added.push(canon(it.name))});
+  const removed=a.items.filter(it=>!now[tk(canon(it.name))]).map(it=>canon(it.name));
+  rows.sort((x,y)=>y.d-x.d);
+  const up=rows.filter(r=>r.d>0.05),dn=rows.filter(r=>r.d<-0.05);
+  const avg=rows.length?rows.reduce((t,r)=>t+r.d,0)/rows.length:0;
+  const mx=Math.max(1,...rows.map(r=>Math.abs(r.d)));
+  out.push(`<div class="sup"><h3><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${col[s]};margin-inline-end:8px"></i>${esc(s)}</h3><p class="muted small" style="margin:4px 0 12px">מחירון ${num(fd(b.date))} לעומת ${num(fd(a.date))}</p>
+  <p style="margin:0 0 12px"><b class="up">${up.length} התייקרו</b> · <b class="down">${dn.length} הוזלו</b> · ${rows.length-up.length-dn.length} ללא שינוי · שינוי ממוצע ${num(pc(avg))}</p>
+  ${rows.filter(r=>Math.abs(r.d)>0.05).map(r=>`<div class="cb"><div>${esc(r.name)} <span class="muted small">${num(nis(r.o))} ← ${num(nis(r.n))}</span></div><div class="tr"><i style="${r.d>0?'inset-inline-end:50%':'inset-inline-start:50%'};width:${Math.abs(r.d)/mx*50}%;background:var(${r.d>0?'--up':'--down'})"></i></div><div class="n ${r.d>0?'up':'down'}" style="text-align:left">${num(pc(r.d))}</div></div>`).join('')}
+  ${added.length?`<p class="small"><b>מוצרים חדשים:</b> ${esc(added.join(', '))}</p>`:''}${removed.length?`<p class="small"><b>ירדו מהמחירון:</b> ${esc(removed.join(', '))}</p>`:''}</div>`)}
+ $('chg').innerHTML=out.join('')||'<div class="empty">כשמעלים מחירון חדש לספק שכבר יש לו מחירון, השינויים יופיעו כאן.</div>';
+};
+
+const renderAdd=C=>{
+ $('supList').innerHTML=C.sups.map(s=>`<option value="${esc(s)}">`).join('');
+ $('lists').innerHTML=S.lists.length?`<div class="scroll"><table><thead><tr><th>ספק</th><th>תאריך</th><th class="n">מוצרים</th><th></th></tr></thead><tbody>${S.lists.map((l,i)=>`<tr><td>${esc(l.supplier)}</td><td>${num(fd(l.date))}</td><td class="n">${num(l.items.length)}</td><td><button class="sm" data-del="${i}">מחק</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted small">אין מחירונים.</p>';
+ const al=Object.entries(S.aliases);
+ $('aliases').innerHTML=al.length?al.map(([k,v])=>`<div class="row" style="align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span class="small">${esc(k)} ← <b>${esc(v)}</b></span><button class="sm" data-unal="${esc(k)}">בטל</button></div>`).join(''):'<p class="muted small">אין. איחוד עושים מהטבלה בלשונית ההשוואה.</p>';
+};
+
+/* tabs */
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.v;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['cmp','chg','add'].forEach(v=>$('v-'+v).hidden=v!==view)}));
+
+/* modal */
+const modal=html=>{$('md').innerHTML=html;$('ov').classList.add('on');const f=$('md').querySelector('input,textarea,button');if(f)f.focus()};
+const close=()=>$('ov').classList.remove('on');
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.dataset.close!=null)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+const copy=(text,btn)=>{const done=()=>{const t=btn.textContent;btn.textContent='הועתק ✓';setTimeout(()=>btn.textContent=t,1600)};
+ const manual=()=>{modal(`<h3>העתקה ידנית</h3><p class="small">הטקסט מסומן. לוחצים Ctrl+C (או ⌘+C).</p><textarea id="manTxt" readonly></textarea><div class="row"><button data-close>סגור</button></div>`);const t=$('manTxt');t.value=text;t.select()};
+ try{navigator.clipboard.writeText(text).then(done,manual)}catch(e){manual()}};
+
+$('copyPrompt').addEventListener('click',e=>copy($('aiPrompt').textContent,e.currentTarget));
+$('copyCmp').addEventListener('click',e=>{const C=compare(),rows=tableRows(C);const clean=s=>String(s).replace(/[\t\n]/g,' ');const lines=[['מוצר','יחידה',...C.sups,'הזול','פער %'].join('\t'),...rows.map(r=>[r.name,r.unit,...C.sups.map(s=>r.p[s]?r.p[s].v:''),r.n>1&&r.same?r.mn.s:'',r.gap!=null?r.gap.toFixed(1):''].map(clean).join('\t'))];copy(lines.join('\n'),e.currentTarget)});
+['q','multi','sort'].forEach(id=>$(id).addEventListener('input',()=>renderTable(compare())));
+
+/* merge */
+$('cmpTable').addEventListener('click',e=>{const b=e.target.closest('[data-merge]');if(!b)return;const C=compare(),r=C.list.find(x=>x.k===b.dataset.merge);if(!r)return;
+ modal(`<h3>איחוד: ${esc(r.name)}</h3><p class="small">כותבים או בוחרים את השם שתחתיו המוצר יופיע. אם בוחרים שם של מוצר קיים, השניים יתאחדו לשורה אחת.</p><label for="mgName">שם משותף</label><input id="mgName" list="mgList" style="width:100%"><datalist id="mgList">${C.list.filter(x=>x.k!==r.k).map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist><div class="row"><button class="pri" id="mgOk">שמור</button><button data-close>ביטול</button></div>`);
+ $('mgName').value=r.name;
+ $('mgOk').addEventListener('click',()=>{const v=$('mgName').value.trim();if(!v)return;r.raw.forEach(raw=>{if(tk(raw)===tk(v))delete S.aliases[tk(raw)];else S.aliases[tk(raw)]=v});save();close();render()})});
+
+/* lists, aliases, backup */
+$('v-add').addEventListener('click',e=>{const d=e.target.closest('[data-del]'),u=e.target.closest('[data-unal]');
+ if(d){if(d.dataset.sure){S.lists.splice(+d.dataset.del,1);save();render()}else{d.dataset.sure=1;d.textContent='בטוח?'}}
+ if(u){delete S.aliases[u.dataset.unal];save();render()}});
+$('clearSample').addEventListener('click',()=>{S={lists:[],aliases:{}};save();render();document.querySelector('[data-v=add]').click()});
+$('reset').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='בטוח? לחץ שוב';return}S={lists:[],aliases:{}};save();render();b.textContent='מחק הכול';delete b.dataset.sure});
+$('bkCopy').addEventListener('click',e=>copy(JSON.stringify({lists:S.lists,aliases:S.aliases}),e.currentTarget));
+$('bkLoad').addEventListener('click',()=>{modal(`<h3>שחזור מגיבוי</h3><p class="small">מדביקים את טקסט הגיבוי. הנתונים הנוכחיים יוחלפו.</p><textarea id="bkTxt"></textarea><p id="bkErr" class="warn"></p><div class="row"><button class="pri" id="bkOk">שחזר</button><button data-close>ביטול</button></div>`);
+ $('bkOk').addEventListener('click',()=>{try{const o=JSON.parse($('bkTxt').value);if(!Array.isArray(o.lists))throw 0;S={lists:o.lists,aliases:o.aliases||{}};save();close();render()}catch(err){$('bkErr').textContent='הטקסט לא נראה כמו גיבוי תקין.'}})});
+
+/* import */
+$('supDate').value=today();
+let grid=null,book=null;
+const parseText=t=>{const lines=t.replace(/\r/g,'').split('\n').filter(l=>l.trim());if(!lines.length)return[];
+ if(lines.some(l=>l.includes('\t')))return lines.map(l=>l.split('\t'));
+ if(lines.filter(l=>l.includes('|')).length>=lines.length/2)return lines.filter(l=>!/^[\s|:\-]+$/.test(l)).map(l=>l.replace(/^\s*\||\|\s*$/g,'').split('|').map(c=>c.trim()));
+ const sc=lines[0].split(';').length,cc=lines[0].split(',').length;const d=sc>cc?';':',';
+ return lines.map(l=>{const o=[];let cur='',q=false;for(const ch of l){if(ch==='"'){q=!q;continue}if(ch===d&&!q){o.push(cur);cur='';continue}cur+=ch}o.push(cur);return o.map(c=>c.trim())});
+};
+const isNum=v=>v!==''&&v!=null&&!isNaN(price(v));
+const loadGrid=g=>{
+ g=g.map(r=>r.map(c=>c==null?'':String(c).trim())).filter(r=>r.some(c=>c!==''));
+ if(!g.length){$('addMsg').textContent='לא נמצאו שורות בטבלה.';$('mapBox').hidden=true;return}
+ let h=-1;for(let i=0;i<Math.min(10,g.length);i++){const ne=g[i].filter(c=>c!=='');if(ne.length>=2&&ne.every(c=>!isNum(c))){h=i;break}}
+ const w=Math.max(...g.map(r=>r.length));const head=Array.from({length:w},(_,i)=>h>=0&&g[h][i]?g[h][i]:'עמודה '+(i+1));
+ const body=g.slice(h+1);grid={head,body};
+ const find=re=>head.findIndex(x=>re.test(x));
+ let cn=find(/מוצר|פריט|תיאור|שם|item|product|desc/i),cu=find(/יחיד|יח'|יח׳|unit|uom|אריזה/i),cp=find(/מחיר|price|עלות|₪/i);
+ const numScore=i=>body.filter(r=>isNum(r[i])).length;
+ if(cp<0){let b=-1,bi=-1;for(let i=0;i<w;i++){const s=numScore(i);if(s>b){b=s;bi=i}}cp=bi}
+ if(cn<0){let b=-1,bi=0;for(let i=0;i<w;i++){if(i===cp)continue;const s=body.filter(r=>r[i]&&!isNum(r[i])).reduce((t,r)=>t+r[i].length,0);if(s>b){b=s;bi=i}}cn=bi}
+ if(cu<0)cu=head.findIndex((x,i)=>i!==cn&&i!==cp&&body.some(r=>/ק["״']?ג|יח|גרם|ליטר|kg|אריזה/i.test(r[i]||'')));
+ const opts=(sel,none)=>(none?'<option value="-1">— אין —</option>':'')+head.map((x,i)=>`<option value="${i}"${i===sel?' selected':''}>${esc(x)}</option>`).join('');
+ $('cName').innerHTML=opts(cn);$('cUnit').innerHTML=opts(cu,true);$('cPrice').innerHTML=opts(cp);
+ if(cu<0)$('cUnit').value='-1';
+ $('mapBox').hidden=false;$('addMsg').textContent='';preview();
+};
+const rowsFromMap=()=>{const n=+$('cName').value,u=+$('cUnit').value,p=+$('cPrice').value;return grid.body.map(r=>({name:(r[n]||'').trim(),unit:u>=0?(r[u]||'').trim():'',price:price(r[p])})).filter(x=>x.name&&isFinite(x.price)&&x.price>0)};
+const preview=()=>{const ok=rowsFromMap();$('mapInfo').innerHTML=`נקראו <b>${num(ok.length)}</b> מוצרים עם מחיר תקין מתוך ${num(grid.body.length)} שורות. אלה הראשונים:`;
+ $('preview').innerHTML=`<thead><tr><th>מוצר</th><th>יחידה</th><th class="n">מחיר</th></tr></thead><tbody>${ok.slice(0,6).map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.unit)}</td><td class="n">${num(nis(x.price))}</td></tr>`).join('')}</tbody>`};
+['cName','cUnit','cPrice'].forEach(id=>$(id).addEventListener('change',preview));
+const useSheet=i=>{const ws=book.Sheets[book.SheetNames[i]];loadGrid(XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true}))};
+$('sheetSel').addEventListener('change',e=>useSheet(+e.target.value));
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const ext=f.name.split('.').pop().toLowerCase();$('sheetRow').hidden=true;book=null;
+ if(!$('supName').value){$('supName').value=f.name.replace(/\.[^.]+$/,'')}
+ if(ext==='csv'||ext==='txt'){f.text().then(t=>loadGrid(parseText(t)));return}
+ if(typeof XLSX==='undefined'){$('addMsg').textContent='קריאת קובצי אקסל לא נטענה. אפשר לשמור את הקובץ כ-CSV, או להעתיק את הטבלה ולהדביק אותה.';return}
+ f.arrayBuffer().then(buf=>{book=XLSX.read(buf,{type:'array'});if(book.SheetNames.length>1){$('sheetSel').innerHTML=book.SheetNames.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('');$('sheetRow').hidden=false}useSheet(0)}).catch(()=>{$('addMsg').textContent='לא הצלחתי לקרוא את הקובץ.'})});
+$('parseBtn').addEventListener('click',()=>{const t=$('paste').value;if(!t.trim()){$('addMsg').textContent='אין מה לקרוא: מדביקים טבלה בתיבה.';return}$('sheetRow').hidden=true;loadGrid(parseText(t))});
+$('addBtn').addEventListener('click',()=>{const sup=$('supName').value.trim();if(!sup){$('addMsg').textContent='חסר שם ספק.';$('supName').focus();return}
+ const items=rowsFromMap();if(!items.length){$('addMsg').textContent='אין שורות עם מוצר ומחיר. בדקו שבחרתם את העמודות הנכונות.';return}
+ const date=$('supDate').value||today();const prev=S.lists.some(l=>l.supplier===sup);
+ S.lists.push({supplier:sup,date,items});save();render();
+ $('addMsg').innerHTML=`<span class="ok">נוסף מחירון של ${esc(sup)} עם ${items.length} מוצרים.</span> ${prev?'השינויים מול המחירון הקודם מופיעים בלשונית "שינויי מחיר".':''}`;
+ $('mapBox').hidden=true;$('paste').value='';$('file').value='';grid=null});
+
+render();
+}
+</script>
+</body>
+</html>
